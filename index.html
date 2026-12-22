@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="ironman">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multiverse Notes — Marvel College Notes Vault</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    // Instant theme restore to avoid flash of wrong theme
+    (function () {
+      try {
+        var saved = localStorage.getItem('multiverse-notes-theme');
+        if (saved) document.documentElement.setAttribute('data-theme', saved);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="styles/themes.css" />
+  <link rel="stylesheet" href="styles/main.css" />
+</head>
+<body>
+  <!-- Animated ambient background canvas -->
+  <canvas id="heroCanvas" aria-hidden="true"></canvas>
+
+  <!-- Subtle themed geometric overlay & watermark -->
+  <div class="bg-grid-overlay" aria-hidden="true"></div>
+  <div class="bg-glow-orb orb-1" aria-hidden="true"></div>
+  <div class="bg-glow-orb orb-2" aria-hidden="true"></div>
+  <div id="heroWatermark" class="hero-watermark" aria-hidden="true"></div>
+
+  <!-- Theme switch radial wave transition -->
+  <div id="themeRipple" class="theme-ripple" aria-hidden="true"></div>
+
+  <!-- Global drag-and-drop overlay -->
+  <div id="globalDropOverlay" class="global-drop-overlay" aria-hidden="true">
+    <div class="global-drop-card">
+      <div class="drop-pulse-ring"></div>
+      <div class="drop-icon-big">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M12 16V4m0 0-4 4m4-4 4 4" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M20 16.5a3.5 3.5 0 0 1-3.5 3.5h-9A3.5 3.5 0 0 1 4 16.5" stroke-linecap="round" />
+        </svg>
+      </div>
+      <h2>Drop Notes to Upload</h2>
+      <p id="globalDropTargetLabel">Files will be added to your current section</p>
+    </div>
+  </div>
+
+  <!-- App Container -->
+  <div class="app-shell">
+    <!-- Mobile sidebar backdrop -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="sidebar" aria-label="Sections and subsections navigation">
+      <div class="sidebar-header">
+        <div class="brand" id="brandHomeBtn" role="button" tabindex="0" title="Go to All Notes">
+          <div id="brandEmblem" class="brand-emblem"></div>
+          <div class="brand-text">
+            <span class="brand-title">MULTIVERSE</span>
+            <span class="brand-sub" id="brandHeroTag">STARK ARCHIVE</span>
+          </div>
+        </div>
+        <button class="icon-btn mobile-only" id="closeSidebarBtn" aria-label="Close sidebar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6 6 18M6 6l12 12" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Quick Upload CTA (Admin Only) -->
+      <div class="sidebar-cta-wrap admin-only">
+        <button class="btn-hero sidebar-upload-btn" id="sidebarUploadBtn">
+          <span class="btn-shine"></span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M12 5v14M5 12h14" stroke-linecap="round" />
+          </svg>
+          <span>Upload College Note</span>
+        </button>
+      </div>
+
+      <!-- Quick views -->
+      <div class="sidebar-group">
+        <div class="sidebar-group-label">ARCHIVE VIEWS</div>
+        <button class="nav-item active" data-view="all" id="navAll">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+              <rect x="3" y="3" width="7" height="7" rx="1.5" />
+              <rect x="14" y="3" width="7" height="7" rx="1.5" />
+              <rect x="3" y="14" width="7" height="7" rx="1.5" />
+              <rect x="14" y="14" width="7" height="7" rx="1.5" />
+            </svg>
+          </span>
+          <span class="nav-label">All Notes</span>
+          <span class="nav-badge" id="countAll">0</span>
+        </button>
+        <button class="nav-item" data-view="pinned" id="navPinned">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+              <path d="m12 2.5 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9L12 2.5Z" stroke-linejoin="round" />
+            </svg>
+          </span>
+          <span class="nav-label">Pinned / Starred</span>
+          <span class="nav-badge" id="countPinned">0</span>
+        </button>
+        <button class="nav-item" data-view="recent" id="navRecent">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v5l3 2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </span>
+          <span class="nav-label">Recently Added</span>
+          <span class="nav-badge" id="countRecent">0</span>
+        </button>
+      </div>
+
+      <!-- Sections & Subsections Tree -->
+      <div class="sidebar-group sidebar-sections-group">
+        <div class="sidebar-group-header">
+          <span class="sidebar-group-label">SUBJECTS &amp; SUBSECTIONS</span>
+          <button class="mini-add-btn admin-only" id="addSectionBtn" title="Add new subject / section">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M12 5v14M5 12h14" stroke-linecap="round" />
+            </svg>
+            <span>New</span>
+          </button>
+        </div>
+
+        <div id="sectionsTree" class="sections-tree" role="tree">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+
+      <!-- Storage / Footer -->
+      <div class="sidebar-footer">
+        <div class="storage-card">
+          <div class="storage-row">
+            <span class="storage-label">Vault Storage</span>
+            <span class="storage-val" id="storageUsedText">0 KB</span>
+          </div>
+          <div class="storage-bar">
+            <div class="storage-bar-fill" id="storageBarFill"></div>
+          </div>
+          <div class="storage-meta">
+            <span id="storageCountMeta">0 files on server</span>
+            <button class="text-link-btn admin-only" id="backupBtn" title="Export or import vault backup">Backup</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-wrap">
+      <!-- Top Header -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn mobile-only" id="openSidebarBtn" aria-label="Open menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round" />
+            </svg>
+          </button>
+
+          <div class="search-box">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" stroke-linecap="round" />
+            </svg>
+            <input
+              type="text"
+              id="searchInput"
+              placeholder="Search notes, subjects, tags, files..."
+              autocomplete="off"
+            />
+            <kbd class="search-kbd">Ctrl K</kbd>
+            <button id="clearSearchBtn" class="search-clear hidden" aria-label="Clear search">&times;</button>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <!-- Effects toggle -->
+          <button class="icon-btn" id="toggleParticlesBtn" title="Toggle background animations">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+              <path d="m12 3 1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3Z" stroke-linejoin="round" />
+              <path d="M19 15v4m-2-2h4" stroke-linecap="round" />
+            </svg>
+          </button>
+
+          <!-- Theme picker button -->
+          <button class="theme-trigger-btn" id="themeDrawerToggle" title="Switch Marvel Character Theme">
+            <span class="theme-dot" id="currentThemeDot"></span>
+            <span class="theme-trigger-label" id="currentThemeLabel">Iron Man</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+
+          <!-- Admin Login Button (Viewer Mode) -->
+          <button class="admin-login-btn viewer-only" id="openAdminLoginBtn" title="Admin login to upload or manage notes">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2 4 5v6c0 5.2 3.4 9.9 8 11 4.6-1.1 8-5.8 8-11V5l-8-3Z" stroke-linejoin="round" />
+              <circle cx="12" cy="11" r="2.2" />
+              <path d="M12 13.2V16" stroke-linecap="round" />
+            </svg>
+            <span class="admin-btn-label">Admin Login</span>
+          </button>
+
+          <!-- Admin Menu Button (Admin Mode) -->
+          <div class="admin-menu-wrap admin-only">
+            <button class="admin-badge-btn" id="adminMenuToggle" title="Admin account controls">
+              <span class="admin-live-dot"></span>
+              <span id="adminUsernameBadge">Admin</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+            <div id="adminDropdown" class="admin-dropdown hidden">
+              <div class="admin-dropdown-head">
+                <span class="admin-role-tag">ADMIN CLEARANCE</span>
+                <strong id="adminDropdownName">admin</strong>
+              </div>
+              <button type="button" class="admin-drop-item" id="adminChangePwBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="4" y="11" width="16" height="10" rx="2" />
+                  <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                </svg>
+                Change Password
+              </button>
+              <button type="button" class="admin-drop-item" id="adminBackupItemBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 3v12m0 0-4-4m4 4 4-4M4 19h16" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                Backup &amp; Vault
+              </button>
+              <div class="admin-drop-divider"></div>
+              <button type="button" class="admin-drop-item danger" id="adminLogoutBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                Logout Admin
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Marvel Character Theme Dock (floating dropdown strip) -->
+      <div id="themeDock" class="theme-dock hidden" role="region" aria-label="Marvel Character Themes">
+        <div class="theme-dock-header">
+          <div>
+            <h3>CHOOSE YOUR HERO THEME</h3>
+            <p>Instant animated suit &amp; color protocol</p>
+          </div>
+          <button class="icon-btn" id="closeThemeDockBtn" aria-label="Close theme selector">&times;</button>
+        </div>
+        <div id="themeGrid" class="theme-grid">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+
+      <!-- Scrollable Workspace -->
+      <main class="workspace" id="workspace">
+        <!-- Banner shown only if opened via file:// instead of Python server -->
+        <div id="serverWarningBanner" class="server-warning-banner hidden">
+          <strong>Python Server Required:</strong> Run <code>python app.py</code> in this folder and open
+          <code>http://127.0.0.1:5000</code> so Admin Login and file uploads work securely.
+        </div>
+
+        <!-- Hero Banner Card -->
+        <section class="hero-banner" id="heroBanner">
+          <div class="hero-banner-content">
+            <div class="hero-chip-row">
+              <span class="hero-status-pill">
+                <span class="pulse-dot"></span>
+                <span id="heroProtocolBadge">MARK LXXXV PROTOCOL</span>
+              </span>
+              <span class="role-status-pill" id="roleStatusPill">
+                <span id="roleStatusText">STUDENT VIEW &bull; READ ONLY</span>
+              </span>
+              <span class="breadcrumb-pill" id="breadcrumbPill">All Sections</span>
+            </div>
+            <h1 id="pageTitle" class="hero-title">College Notes Vault</h1>
+            <p id="pageSubtitle" class="hero-subtitle">
+              "Sometimes you gotta run before you can walk." — Organize lectures, PDFs, labs &amp; formulas by subsection.
+            </p>
+            <div class="hero-actions">
+              <button class="btn-hero admin-only" id="heroUploadBtn">
+                <span class="btn-shine"></span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                  <path d="M12 16V4m0 0-4 4m4-4 4 4" stroke-linecap="round" stroke-linejoin="round" />
+                  <path d="M20 16.5a3.5 3.5 0 0 1-3.5 3.5h-9A3.5 3.5 0 0 1 4 16.5" stroke-linecap="round" />
+                </svg>
+                <span>Upload Notes</span>
+              </button>
+              <button class="btn-glass admin-only" id="heroQuickNoteBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 20h9M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5Z" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span>Write Quick Note</span>
+              </button>
+              <button class="btn-glass admin-only" id="heroAddSubsectionBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" />
+                  <path d="M12 11v4m-2-2h4" stroke-linecap="round" />
+                </svg>
+                <span>New Subsection</span>
+              </button>
+              <button class="btn-glass viewer-only" id="heroAdminPromptBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 2 4 5v6c0 5.2 3.4 9.9 8 11 4.6-1.1 8-5.8 8-11V5l-8-3Z" stroke-linejoin="round" />
+                  <path d="M9.5 12 11 13.5 14.5 10" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span>Admin Login to Upload &amp; Edit</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="hero-banner-visual">
+            <div class="hero-emblem-orbit">
+              <div class="orbit-ring ring-outer"></div>
+              <div class="orbit-ring ring-inner"></div>
+              <div id="heroBannerEmblem" class="hero-emblem-core"></div>
+            </div>
+            <div class="hero-mini-stats">
+              <div class="mini-stat">
+                <span class="mini-stat-val" id="statSections">0</span>
+                <span class="mini-stat-lbl">Sections</span>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-val" id="statSubsections">0</span>
+                <span class="mini-stat-lbl">Subsections</span>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-val" id="statNotes">0</span>
+                <span class="mini-stat-lbl">Notes</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Inline Quick Hero Theme Strip -->
+        <section class="character-strip" aria-label="Quick character theme switcher">
+          <span class="strip-label">HERO MODE</span>
+          <div id="quickThemePills" class="quick-theme-pills"></div>
+        </section>
+
+        <!-- Subsections Shelf (shows subsections inside active section, or overview of sections) -->
+        <section id="subsectionShelfWrap" class="subsection-shelf-wrap">
+          <div class="section-bar-head">
+            <div>
+              <h2 id="shelfTitle" class="shelf-title">Sections Overview</h2>
+              <p id="shelfDesc" class="shelf-desc">Select a subject or dive straight into a subsection</p>
+            </div>
+            <button class="btn-subtle admin-only" id="shelfActionBtn">+ Add Section</button>
+          </div>
+          <div id="subsectionShelf" class="subsection-shelf"></div>
+        </section>
+
+        <!-- Toolbar: filters, sort, view mode -->
+        <section class="notes-toolbar">
+          <div class="filter-pills" id="filterPills" role="tablist" aria-label="Filter note types">
+            <button class="filter-pill active" data-type="all">All</button>
+            <button class="filter-pill" data-type="pdf">PDFs</button>
+            <button class="filter-pill" data-type="image">Images</button>
+            <button class="filter-pill" data-type="note">Written Notes</button>
+            <button class="filter-pill" data-type="doc">Other Files</button>
+          </div>
+
+          <div class="toolbar-right">
+            <label class="sort-wrap">
+              <span class="sort-lbl">Sort</span>
+              <select id="sortSelect" class="sort-select">
+                <option value="newest">Newest First</option>
+                <option value="oldest">Oldest First</option>
+                <option value="title">Title (A–Z)</option>
+                <option value="size">Largest File</option>
+              </select>
+            </label>
+
+            <div class="view-toggle" role="group" aria-label="View layout">
+              <button class="view-btn active" data-layout="grid" id="gridViewBtn" title="Grid View">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="3" width="7" height="7" rx="1" />
+                  <rect x="14" y="3" width="7" height="7" rx="1" />
+                  <rect x="3" y="14" width="7" height="7" rx="1" />
+                  <rect x="14" y="14" width="7" height="7" rx="1" />
+                </svg>
+              </button>
+              <button class="view-btn" data-layout="list" id="listViewBtn" title="List View">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" stroke-linecap="round" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Inline Drop Zone Strip (Admin Only) -->
+        <div id="inlineDropZone" class="inline-drop-zone admin-only" role="button" tabindex="0">
+          <div class="drop-zone-left">
+            <div class="drop-zone-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 16V4m0 0-4 4m4-4 4 4" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M20 16.5a3.5 3.5 0 0 1-3.5 3.5h-9A3.5 3.5 0 0 1 4 16.5" stroke-linecap="round" />
+              </svg>
+            </div>
+            <div>
+              <strong>Drag &amp; drop college notes here</strong> or <span class="accent-underline">click to browse files</span>
+              <div class="drop-zone-sub" id="dropZoneHint">PDFs, PPTs, DOCX, Images, Code, Text &amp; more — stored securely on your Python server</div>
+            </div>
+          </div>
+          <span class="drop-zone-badge">Admin Upload</span>
+        </div>
+
+        <!-- Notes Grid / List -->
+        <section id="notesContainer" class="notes-container grid-layout" aria-live="polite"></section>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="empty-state hidden">
+          <div class="empty-emblem" id="emptyEmblem"></div>
+          <h3 id="emptyTitle">No notes in this mission zone yet</h3>
+          <p id="emptyDesc">Upload a PDF, image, lecture deck, or write a quick note to populate this subsection.</p>
+          <div class="empty-actions">
+            <button class="btn-hero admin-only" id="emptyUploadBtn">
+              <span class="btn-shine"></span>
+              <span>Upload First Note</span>
+            </button>
+            <button class="btn-glass" id="emptyResetFiltersBtn">Reset Filters</button>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL: Upload File / Write Quick Note -->
+  <div id="uploadModal" class="modal-backdrop hidden" aria-hidden="true">
+    <div class="modal-card modal-lg" role="dialog" aria-modal="true" aria-labelledby="uploadModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="uploadModalTitle">Add to Your Notes Vault</h2>
+          <p class="modal-sub">Upload college files or write clean study notes inside any subsection</p>
+        </div>
+        <button class="icon-btn" data-close="uploadModal" aria-label="Close modal">&times;</button>
+      </div>
+
+      <div class="modal-tabs" role="tablist">
+        <button class="modal-tab active" data-tab="fileTab" id="tabFileBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+            <path d="M14 2v6h6M12 18v-6m-3 3 3-3 3 3" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          Upload Files
+        </button>
+        <button class="modal-tab" data-tab="noteTab" id="tabNoteBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 20h9M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5Z" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          Write Quick Note
+        </button>
+      </div>
+
+      <form id="uploadForm" class="modal-body">
+        <!-- Common Destination Selectors -->
+        <div class="form-row-2">
+          <label class="field">
+            <span>Section (Subject) *</span>
+            <select id="uploadSectionSelect" required></select>
+          </label>
+          <label class="field">
+            <span>Subsection (Unit / Topic)</span>
+            <select id="uploadSubsectionSelect"></select>
+          </label>
+        </div>
+
+        <!-- TAB 1: FILE UPLOAD -->
+        <div id="fileTab" class="tab-panel active">
+          <div id="modalDropzone" class="modal-dropzone" role="button" tabindex="0">
+            <input type="file" id="fileInput" multiple hidden />
+            <div class="modal-drop-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                <path d="M12 16V4m0 0-4 4m4-4 4 4" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M20 16.5a3.5 3.5 0 0 1-3.5 3.5h-9A3.5 3.5 0 0 1 4 16.5" stroke-linecap="round" />
+              </svg>
+            </div>
+            <p class="modal-drop-title">Drop files here or click to choose</p>
+            <p class="modal-drop-hint">PDF, PNG, JPG, PPTX, DOCX, TXT, MD, Code files — multiple files supported</p>
+          </div>
+          <div id="selectedFilesList" class="selected-files-list"></div>
+        </div>
+
+        <!-- TAB 2: QUICK WRITTEN NOTE -->
+        <div id="noteTab" class="tab-panel">
+          <label class="field">
+            <span>Note Content (supports Markdown headings, lists, **bold**, `code`) *</span>
+            <textarea
+              id="noteBodyInput"
+              rows="8"
+              placeholder="# Lecture Summary&#10;&#10;- Key formula: E = mc²&#10;- Important theorem for midterm&#10;- Remember to review page 42..."
+            ></textarea>
+          </label>
+        </div>
+
+        <!-- Metadata -->
+        <div class="form-row-2">
+          <label class="field">
+            <span id="uploadTitleLabel">Title (optional for multi-file)</span>
+            <input type="text" id="uploadTitleInput" placeholder="e.g., Unit 2 — Graph Algorithms Notes" />
+          </label>
+          <label class="field">
+            <span>Tags (comma separated)</span>
+            <input type="text" id="uploadTagsInput" placeholder="Exam, Important, Formula, Lab" />
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Short Description</span>
+          <input type="text" id="uploadDescInput" placeholder="Optional quick summary or prof name / lecture date..." />
+        </label>
+
+        <!-- Progress bar -->
+        <div id="uploadProgressWrap" class="upload-progress-wrap hidden">
+          <div class="upload-progress-bar">
+            <div id="uploadProgressFill" class="upload-progress-fill"></div>
+          </div>
+          <span id="uploadProgressText">Saving to vault...</span>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-glass" data-close="uploadModal">Cancel</button>
+          <button type="submit" class="btn-hero" id="uploadSubmitBtn">
+            <span class="btn-shine"></span>
+            <span>Save to Vault</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Add / Edit Section -->
+  <div id="sectionModal" class="modal-backdrop hidden" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="sectionModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="sectionModalTitle">Create Subject Section</h2>
+          <p class="modal-sub">Group your college notes by subject, course, or semester</p>
+        </div>
+        <button class="icon-btn" data-close="sectionModal" aria-label="Close modal">&times;</button>
+      </div>
+      <form id="sectionForm" class="modal-body">
+        <input type="hidden" id="sectionEditId" />
+        <label class="field">
+          <span>Section / Subject Name *</span>
+          <input type="text" id="sectionNameInput" required placeholder="e.g., Data Structures & Algorithms" />
+        </label>
+        <div class="form-row-2">
+          <label class="field">
+            <span>Course Code</span>
+            <input type="text" id="sectionCodeInput" placeholder="e.g., CS-201" />
+          </label>
+          <label class="field">
+            <span>Semester / Tag</span>
+            <input type="text" id="sectionSemesterInput" placeholder="e.g., Sem 4" />
+          </label>
+        </div>
+        <label class="field">
+          <span>Choose Icon Badge</span>
+          <div id="emojiPicker" class="emoji-picker"></div>
+          <input type="hidden" id="sectionEmojiInput" value="⚡" />
+        </label>
+        <div class="modal-footer">
+          <button type="button" class="btn-glass" data-close="sectionModal">Cancel</button>
+          <button type="submit" class="btn-hero">
+            <span class="btn-shine"></span>
+            <span id="sectionSubmitLabel">Create Section</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Add / Edit Subsection -->
+  <div id="subsectionModal" class="modal-backdrop hidden" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="subsectionModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="subsectionModalTitle">Create Subsection</h2>
+          <p class="modal-sub">Add units, chapters, lab manuals, PYQs, or assignments inside a subject</p>
+        </div>
+        <button class="icon-btn" data-close="subsectionModal" aria-label="Close modal">&times;</button>
+      </div>
+      <form id="subsectionForm" class="modal-body">
+        <input type="hidden" id="subsectionEditId" />
+        <label class="field">
+          <span>Parent Section *</span>
+          <select id="subsectionParentSelect" required></select>
+        </label>
+        <label class="field">
+          <span>Subsection Name *</span>
+          <input type="text" id="subsectionNameInput" required placeholder="e.g., Unit 3: Dynamic Programming" />
+        </label>
+        <label class="field">
+          <span>Description (optional)</span>
+          <input type="text" id="subsectionDescInput" placeholder="e.g., Lectures 11–18, slides & solved problems" />
+        </label>
+        <div class="modal-footer">
+          <button type="button" class="btn-glass" data-close="subsectionModal">Cancel</button>
+          <button type="submit" class="btn-hero">
+            <span class="btn-shine"></span>
+            <span id="subsectionSubmitLabel">Create Subsection</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Edit / Move Note -->
+  <div id="editNoteModal" class="modal-backdrop hidden" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="editNoteModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="editNoteModalTitle">Edit Note Details</h2>
+          <p class="modal-sub">Rename, re-tag, or move this note to another subsection</p>
+        </div>
+        <button class="icon-btn" data-close="editNoteModal" aria-label="Close modal">&times;</button>
+      </div>
+      <form id="editNoteForm" class="modal-body">
+        <input type="hidden" id="editNoteId" />
+        <label class="field">
+          <span>Title *</span>
+          <input type="text" id="editNoteTitleInput" required />
+        </label>
+        <div class="form-row-2">
+          <label class="field">
+            <span>Section</span>
+            <select id="editNoteSectionSelect" required></select>
+          </label>
+          <label class="field">
+            <span>Subsection</span>
+            <select id="editNoteSubsectionSelect"></select>
+          </label>
+        </div>
+        <label class="field">
+          <span>Tags (comma separated)</span>
+          <input type="text" id="editNoteTagsInput" />
+        </label>
+        <label class="field">
+          <span>Description</span>
+          <input type="text" id="editNoteDescInput" />
+        </label>
+        <label class="field hidden" id="editNoteBodyField">
+          <span>Note Content</span>
+          <textarea id="editNoteBodyInput" rows="8"></textarea>
+        </label>
+        <div class="modal-footer">
+          <button type="button" class="btn-glass" data-close="editNoteModal">Cancel</button>
+          <button type="submit" class="btn-hero">
+            <span class="btn-shine"></span>
+            <span>Save Changes</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Backup / Restore -->
+  <div id="backupModal" class="modal-backdrop hidden" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="backupModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="backupModalTitle">Vault Backup &amp; Storage</h2>
+          <p class="modal-sub">All your notes live privately inside your browser's IndexedDB</p>
+        </div>
+        <button class="icon-btn" data-close="backupModal" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="backup-box">
+          <h4>Export Structure &amp; Written Notes</h4>
+          <p>Download a JSON backup of all sections, subsections, note metadata, and written notes.</p>
+          <button type="button" class="btn-hero" id="exportBackupBtn">
+            <span class="btn-shine"></span>
+            <span>Export JSON Backup</span>
+          </button>
+        </div>
+        <div class="backup-box">
+          <h4>Import Backup File</h4>
+          <p>Restore sections, subsections, and written notes from a previously exported JSON file.</p>
+          <input type="file" id="importBackupInput" accept="application/json" hidden />
+          <button type="button" class="btn-glass" id="importBackupBtn">Choose Backup JSON</button>
+        </div>
+        <div class="backup-box danger-zone">
+          <h4>Reset All Demo Data / Clear Vault</h4>
+          <p>Wipe every section, subsection, and uploaded file permanently from this browser.</p>
+          <button type="button" class="btn-danger" id="wipeVaultBtn">Clear Entire Vault</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Admin Login -->
+  <div id="adminLoginModal" class="modal-backdrop hidden" aria-hidden="true">
+    <div class="modal-card modal-sm" role="dialog" aria-modal="true" aria-labelledby="adminLoginTitle">
+      <div class="modal-header">
+        <div class="login-modal-head">
+          <div class="login-shield-badge">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2 4 5v6c0 5.2 3.4 9.9 8 11 4.6-1.1 8-5.8 8-11V5l-8-3Z" stroke-linejoin="round" />
+              <circle cx="12" cy="11" r="2.1" />
+              <path d="M12 13.1V16" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div>
+            <h2 id="adminLoginTitle">Admin Clearance</h2>
+            <p class="modal-sub">Only verified admins can upload, edit &amp; delete notes</p>
+          </div>
+        </div>
+        <button class="icon-btn" data-close="adminLoginModal" aria-label="Close modal">&times;</button>
+      </div>
+      <form id="adminLoginForm" class="modal-body">
+        <div id="adminLoginError" class="form-error-box hidden" role="alert"></div>
+        <label class="field">
+          <span>Admin Username</span>
+          <input type="text" id="adminUsernameInput" autocomplete="username" required placeholder="Enter admin username" />
+        </label>
+        <label class="field">
+          <span>Admin Password</span>
+          <div class="password-input-wrap">
+            <input type="password" id="adminPasswordInput" autocomplete="current-password" required placeholder="Enter password" />
+            <button type="button" class="pw-toggle-btn" id="toggleLoginPwBtn" aria-label="Show or hide password">Show</button>
+          </div>
+        </label>
+        <div class="modal-footer">
+          <button type="button" class="btn-glass" data-close="adminLoginModal">Cancel</button>
+          <button type="submit" class="btn-hero" id="adminLoginSubmitBtn">
+            <span class="btn-shine"></span>
+            <span>Unlock Admin Mode</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Change Admin Password -->
+  <div id="changePasswordModal" class="modal-backdrop hidden" aria-hidden="true">
+    <div class="modal-card modal-sm" role="dialog" aria-modal="true" aria-labelledby="changePwTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="changePwTitle">Change Admin Password</h2>
+          <p class="modal-sub">Keep your vault secure with a strong password</p>
+        </div>
+        <button class="icon-btn" data-close="changePasswordModal" aria-label="Close modal">&times;</button>
+      </div>
+      <form id="changePasswordForm" class="modal-body">
+        <div id="changePwError" class="form-error-box hidden" role="alert"></div>
+        <label class="field">
+          <span>Current Password</span>
+          <input type="password" id="currentPwInput" autocomplete="current-password" required />
+        </label>
+        <label class="field">
+          <span>New Password (min 6 characters)</span>
+          <input type="password" id="newPwInput" autocomplete="new-password" minlength="6" required />
+        </label>
+        <label class="field">
+          <span>Confirm New Password</span>
+          <input type="password" id="confirmNewPwInput" autocomplete="new-password" minlength="6" required />
+        </label>
+        <div class="modal-footer">
+          <button type="button" class="btn-glass" data-close="changePasswordModal">Cancel</button>
+          <button type="submit" class="btn-hero">
+            <span class="btn-shine"></span>
+            <span>Update Password</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Confirm Action -->
+  <div id="confirmModal" class="modal-backdrop hidden" aria-hidden="true">
+    <div class="modal-card modal-sm" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <div class="modal-header">
+        <h2 id="confirmTitle">Confirm Action</h2>
+        <button class="icon-btn" data-close="confirmModal" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmMessage" class="confirm-msg"></p>
+        <div class="modal-footer">
+          <button type="button" class="btn-glass" data-close="confirmModal">Cancel</button>
+          <button type="button" class="btn-danger" id="confirmOkBtn">Delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE-OVER PREVIEW DRAWER -->
+  <div id="previewBackdrop" class="preview-backdrop hidden"></div>
+  <aside id="previewDrawer" class="preview-drawer hidden" aria-label="Note preview">
+    <div class="preview-header">
+      <div class="preview-title-wrap">
+        <span id="previewTypeBadge" class="file-type-chip">PDF</span>
+        <div class="preview-title-text">
+          <h2 id="previewTitle">Note Title</h2>
+          <p id="previewMeta">Section &bull; Subsection &bull; Size</p>
+        </div>
+      </div>
+      <div class="preview-header-actions">
+        <button class="icon-btn admin-only" id="previewPinBtn" title="Pin note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="m12 2.5 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9L12 2.5Z" stroke-linejoin="round" />
+          </svg>
+        </button>
+        <button class="icon-btn admin-only" id="previewEditBtn" title="Edit / move note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 20h9M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5Z" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+        <button class="icon-btn" id="previewDownloadBtn" title="Download note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 4v12m0 0-4-4m4 4 4-4M4 20h16" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+        <button class="icon-btn danger-hover admin-only" id="previewDeleteBtn" title="Delete note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+        <button class="icon-btn" id="closePreviewBtn" aria-label="Close preview">&times;</button>
+      </div>
+    </div>
+    <div id="previewTags" class="preview-tags"></div>
+    <div id="previewDesc" class="preview-desc"></div>
+    <div id="previewBody" class="preview-body"></div>
+  </aside>
+
+  <!-- Toast notifications -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- Scripts -->
+  <script src="js/themes.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
